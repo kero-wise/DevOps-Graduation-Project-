@@ -1,0 +1,77 @@
+<main class="glass-body">
+  <section class="products-page" aria-labelledby="products-title">
+    <header class="products-hero">
+      <div>
+        <p class="eyebrow">NOVACART STORE</p>
+        <h1 id="products-title">Find your next favorite</h1>
+        <p class="hero-copy">Browse the collection, compare details, and discover something useful.</p>
+      </div>
+      <div class="product-count" *ngIf="!loading">{{ totalCount }} products</div>
+    </header>
+
+    <section class="catalog-toolbar" aria-label="Product filters">
+      <div class="header-controls">
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" [formControl]="searchControl" placeholder="Search products..." class="glass-input" aria-label="Search products" />
+        </label>
+        <label class="sort-control">
+          <span class="sr-only">Sort products</span>
+          <select [(ngModel)]="selectedOrdering" (change)="onOrderingChange()" class="glass-select">
+            <option *ngFor="let opt of orderingOptions" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-filters" *ngIf="categories.length > 0" aria-label="Filter by category">
+        <button type="button" class="category-chip" [class.active]="selectedCategoryId === null" (click)="onCategorySelect(null)">All products</button>
+        <button type="button" class="category-chip" *ngFor="let cat of categories" [class.active]="selectedCategoryId === cat.id" (click)="onCategorySelect(cat.id)">{{ cat.name }}</button>
+      </div>
+    </section>
+
+    <div class="catalog-error" *ngIf="error" role="alert">
+      <strong>We couldn't load the products.</strong>
+      <span>{{ error }}</span>
+      <button type="button" (click)="loadProducts()">Try again</button>
+    </div>
+
+    <div class="products-grid" *ngIf="loading" aria-label="Loading products">
+      <div class="product-skeleton" *ngFor="let i of [1,2,3,4,5,6,7,8]">
+        <div class="skeleton-img"></div><div class="skeleton-line wide"></div><div class="skeleton-line"></div>
+      </div>
+    </div>
+
+    <div class="products-grid" *ngIf="!loading && products.length > 0">
+      <article class="glass-product-card" *ngFor="let product of products" role="link" tabindex="0" [attr.aria-label]="'View ' + product.name" (click)="goToDetail(product.id)" (keydown.enter)="goToDetail(product.id)" (keydown.space)="goToDetail(product.id); $event.preventDefault()">
+        <div class="product-image-wrapper">
+          <img *ngIf="product.primary_image" [src]="product.primary_image.image" [alt]="product.primary_image.alt_text || product.name" class="product-img" loading="lazy" />
+          <div class="no-image" *ngIf="!product.primary_image" aria-hidden="true">NC</div>
+          <span class="out-of-stock-badge" *ngIf="!product.is_in_stock">Unavailable</span>
+        </div>
+        <div class="product-info">
+          <span class="product-category">{{ product.category_name }}</span>
+          <h2 class="product-name">{{ product.name }}</h2>
+          <div class="product-footer">
+            <span class="product-price">{{ product.price | currency:'USD':'symbol':'1.2-2' }}</span>
+            <span class="stock-badge in-stock" *ngIf="product.is_in_stock">In stock</span>
+            <span class="stock-badge no-stock" *ngIf="!product.is_in_stock">Out of stock</span>
+          </div>
+          <span class="view-product">View details <span aria-hidden="true">→</span></span>
+        </div>
+      </article>
+    </div>
+
+    <section class="empty-state" *ngIf="!loading && products.length === 0">
+      <div class="empty-icon" aria-hidden="true">⌕</div>
+      <h2>No products found</h2>
+      <p>Try another search or choose a different category.</p>
+      <button type="button" class="reset-filters" (click)="searchControl.setValue(''); onCategorySelect(null)">Clear filters</button>
+    </section>
+
+    <nav class="pagination" *ngIf="totalPages > 1 && !loading" aria-label="Product pages">
+      <button type="button" class="page-button" (click)="prevPage()" [disabled]="currentPage === 1">Previous</button>
+      <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+      <button type="button" class="page-button" (click)="nextPage()" [disabled]="currentPage === totalPages">Next</button>
+    </nav>
+  </section>
+</main>

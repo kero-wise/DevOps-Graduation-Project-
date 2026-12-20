@@ -1,0 +1,78 @@
+---
+- name: Validate the Docker Compose configuration
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['config', '--quiet'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  changed_when: false
+
+- name: Pull the published images
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['pull'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  when: not (novacart_rebuild | bool)
+
+- name: Rebuild application images from source
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['build', '--pull', 'backend', 'frontend'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  when: novacart_rebuild | bool
+
+- name: Start/update the NovaCart stack
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['up', '-d', '--remove-orphans'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  register: novacart_up
+  changed_when: >
+    'Created' in (novacart_up.stdout + novacart_up.stderr)
+    or 'Recreated' in (novacart_up.stdout + novacart_up.stderr)
+    or 'Started' in (novacart_up.stdout + novacart_up.stderr)
+
+- name: Wait for PostgreSQL to accept connections
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['exec', '-T', 'db', 'pg_isready', '-U', novacart_postgres_user, '-d', novacart_postgres_db] }}"
+    chdir: "{{ novacart_project_dir }}"
+  register: novacart_db_ready
+  changed_when: false
+  retries: 30
+  delay: 5
+  until: novacart_db_ready.rc == 0
+
+- name: Wait for the backend health endpoint
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['exec', '-T', 'backend', 'curl', '-fsS', 'http://127.0.0.1:8000/api/health/'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  register: novacart_backend_health
+  changed_when: false
+  retries: 30
+  delay: 5
+  until: novacart_backend_health.rc == 0
+
+- name: Configure media and demo data
+  ansible.builtin.import_tasks: media.yml
+  when: novacart_seed_demo_data | bool
+
+- name: Wait for the frontend health endpoint
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['exec', '-T', 'frontend', 'wget', '-q', '--spider', 'http://127.0.0.1/healthz'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  register: novacart_frontend_health
+  changed_when: false
+  retries: 20
+  delay: 5
+  until: novacart_frontend_health.rc == 0
+
+- name: Read the container status
+  ansible.builtin.command:
+    argv: "{{ novacart_compose_cmd + ['ps'] }}"
+    chdir: "{{ novacart_project_dir }}"
+  register: novacart_status
+  changed_when: false
+
+- name: Display the deployment result
+  ansible.builtin.debug:
+    msg:
+      - "NovaCart deployment completed successfully."
+      - "Backend health: OK"
+      - "Frontend health: OK"
+      - "Application URL: {{ novacart_public_url }}"
+      - "{{ novacart_status.stdout_lines }}"

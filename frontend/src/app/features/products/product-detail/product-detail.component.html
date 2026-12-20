@@ -1,0 +1,63 @@
+<main class="glass-body">
+  <section class="product-detail-page">
+    <button type="button" class="back-btn" (click)="goBack()">← Back to products</button>
+
+    <div class="detail-message error-state" *ngIf="error" role="alert">{{ error }}</div>
+    <div class="detail-message loading-state" *ngIf="loading">
+      <span class="spinner"></span><p>Loading product details…</p>
+    </div>
+
+    <article class="detail-grid" *ngIf="product && !loading">
+      <section class="gallery" aria-label="Product images">
+        <div class="main-img-box">
+          <img *ngIf="selectedImage" [src]="selectedImage" [alt]="product.name" />
+          <div class="placeholder" *ngIf="!selectedImage" aria-hidden="true">NC</div>
+          <span class="oos-badge" *ngIf="!product.is_in_stock">Out of stock</span>
+        </div>
+        <div class="thumb-row" *ngIf="product.images && product.images.length > 1">
+          <button type="button" class="thumb" *ngFor="let img of product.images" [class.selected]="selectedImage === img.image" (click)="selectImage(img.image)" [attr.aria-label]="'Show image of ' + product.name">
+            <img [src]="img.image" [alt]="img.alt_text || product.name" loading="lazy" />
+          </button>
+        </div>
+      </section>
+
+      <section class="info">
+        <p class="breadcrumb"><span>Products</span><span aria-hidden="true">/</span><strong>{{ product.category?.name || product.category_name }}</strong></p>
+        <h1 class="title">{{ product.name }}</h1>
+        <div class="meta">
+          <span class="sku" *ngIf="product.sku">SKU {{ product.sku }}</span>
+          <span class="stock-badge in-stock" *ngIf="product.is_in_stock">Available</span>
+          <span class="stock-badge out" *ngIf="!product.is_in_stock">Out of stock</span>
+        </div>
+        <p class="price">{{ product.price | currency:'USD':'symbol':'1.2-2' }}</p>
+
+        <div class="desc">
+          <h2>Product details</h2>
+          <p>{{ product.description || 'More product information will be added soon.' }}</p>
+        </div>
+
+        <p class="seller" *ngIf="product.seller_name">Sold by <strong>{{ product.seller_name }}</strong></p>
+
+        <div class="purchase-panel" *ngIf="product.is_in_stock">
+          <div class="qty-row">
+            <span class="qty-label">Quantity</span>
+            <div class="qty-control">
+              <button type="button" class="qty-btn" (click)="decreaseQty()" [disabled]="quantity <= 1" aria-label="Decrease quantity">−</button>
+              <span class="qty-value">{{ quantity }}</span>
+              <button type="button" class="qty-btn" (click)="increaseQty()" [disabled]="quantity >= product.stock_quantity" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <p class="stock-note" *ngIf="product.stock_quantity <= 5">Only {{ product.stock_quantity }} left</p>
+        </div>
+
+        <div class="cart-msg success" *ngIf="cartMessage && cartMessage.startsWith('✓')">{{ cartMessage }}</div>
+        <div class="cart-msg fail" *ngIf="cartMessage && cartMessage.startsWith('✗')">{{ cartMessage }}</div>
+
+        <button type="button" class="add-to-cart-btn" [disabled]="!product.is_in_stock || addingToCart" (click)="addToCart()">
+          <span *ngIf="!addingToCart">{{ product.is_in_stock ? 'Add to cart' : 'Currently unavailable' }}</span>
+          <span *ngIf="addingToCart">Adding to cart…</span>
+        </button>
+      </section>
+    </article>
+  </section>
+</main>
